@@ -1,0 +1,139 @@
+@host = https://localhost:7166
+
+### 1) Login as Student  (token is saved automatically for later requests)
+# @name studentLogin
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "student@campus.local", "password": "Student@123" }
+
+###
+@studentToken = {{studentLogin.response.body.$.token}}
+
+### 2) Login as Admin
+# @name adminLogin
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "admin@campus.local", "password": "Admin@123" }
+
+###
+@adminToken = {{adminLogin.response.body.$.token}}
+
+### 3) Login as Staff
+# @name staffLogin
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "staff@campus.local", "password": "Staff@123" }
+
+###
+@staffToken = {{staffLogin.response.body.$.token}}
+
+### Register a new student
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{ "fullName": "Mancoba Dube", "email": "mancoba@campus.local", "password": "Pass@1234", "department": "Computer Engineering" }
+
+### Who am I?
+GET {{host}}/api/auth/me
+Authorization: Bearer {{studentToken}}
+
+### Student: raise a request
+POST {{host}}/api/requests
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "title": "Wi-Fi is down in the library",
+  "description": "There has been no internet connection on the first floor since morning.",
+  "category": "ITSupport",
+  "priority": "High",
+  "location": "Central Library, Floor 1"
+}
+
+### Student: my requests (filters: status, category, priority, search, page, pageSize)
+GET {{host}}/api/requests?status=Open&page=1&pageSize=10
+Authorization: Bearer {{studentToken}}
+
+### Student: request details with comments
+GET {{host}}/api/requests/1
+Authorization: Bearer {{studentToken}}
+
+### Student: add a comment
+POST {{host}}/api/requests/1/comments
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{ "text": "Any update on this? The lecture starts soon." }
+
+### Admin: list staff users (to find a StaffId)
+GET {{host}}/api/users?role=Staff
+Authorization: Bearer {{adminToken}}
+
+### Admin: assign request 2 to staff (id 2)
+PATCH {{host}}/api/requests/2/assign
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "staffId": 2 }
+
+### Staff: update status
+PATCH {{host}}/api/requests/2/status
+Authorization: Bearer {{staffToken}}
+Content-Type: application/json
+
+{ "status": "Resolved", "note": "Pipe repaired and floor cleaned." }
+
+### Student: rate resolved request 2
+POST {{host}}/api/requests/2/rating
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{ "rating": 5, "feedback": "Quick and polite service." }
+
+### Student: close resolved request 2
+PATCH {{host}}/api/requests/2/status
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{ "status": "Closed" }
+
+### Announcements for me
+GET {{host}}/api/announcements
+Authorization: Bearer {{studentToken}}
+
+### Admin: publish an announcement
+POST {{host}}/api/announcements
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "title": "Library timing extended", "body": "The library will stay open until 10 PM during exams.", "audience": "Students" }
+
+### My notifications
+GET {{host}}/api/notifications
+Authorization: Bearer {{studentToken}}
+
+### Unread count
+GET {{host}}/api/notifications/unread-count
+Authorization: Bearer {{studentToken}}
+
+### Mark all notifications read
+POST {{host}}/api/notifications/read-all
+Authorization: Bearer {{studentToken}}
+
+### Dashboard (admin = campus-wide)
+GET {{host}}/api/dashboard/summary
+Authorization: Bearer {{adminToken}}
+
+### Students module from Practical 10 (staff/admin only)
+GET {{host}}/api/students
+Authorization: Bearer {{staffToken}}
+
+### Forbidden example: a student calling the students module (expect 403)
+GET {{host}}/api/students
+Authorization: Bearer {{studentToken}}
+
+### Unauthorized example: no token (expect 401)
+GET {{host}}/api/requests
